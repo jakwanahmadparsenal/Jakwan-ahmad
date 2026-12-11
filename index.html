@@ -15,7 +15,6 @@ main{max-width:760px;margin:24px auto;padding:0 16px}
 .panel{background:white;border-radius:16px;padding:22px;box-shadow:0 5px 22px #183b3210;margin-bottom:16px}
 .center{text-align:center}.muted{color:var(--muted)}button{border:0;border-radius:10px;padding:13px 18px;font-size:16px;font-weight:650;cursor:pointer}
 .primary{background:var(--green);color:white}.secondary{background:#e9efeb;color:var(--green)}
-input{width:100%;padding:12px;border:1px solid #ccd6d0;border-radius:9px;font-size:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .tile{border:1px solid #e1e8e3;border-radius:13px;padding:17px}.tile h3{margin:0 0 6px}.tile p{margin:0;color:var(--muted);font-size:14px}
 .hidden{display:none!important}.notice{background:#fff8e8;border:1px solid #f0dfb7;padding:12px;border-radius:10px;color:#654d1e;font-size:14px}
@@ -30,7 +29,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <h2>ব্যক্তিগত প্রবেশ</h2>
 <p class="muted">অনুমোদিত Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন।</p>
 <button id="loginBtn" class="primary">Google দিয়ে লগইন</button>
-<p id="loginError" class="muted"></p>
+<p id="loginError" class="muted" role="alert"></p>
 </section>
 <section id="denied" class="panel center hidden">
 <h2>প্রবেশ অনুমোদিত নয়</h2><p>এই ওয়েবসাইটে প্রবেশের জন্য নির্ধারিত Google অ্যাকাউন্ট ব্যবহার করুন।</p>
@@ -55,10 +54,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <footer>ব্যক্তিগত ব্যবহার • যাকওয়ান আহমদ</footer>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithRedirect,
+  getRedirectResult, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyApR0cXadtgsQ8Ah8l96FIWGkJDKCT55mg",
+  apiKey: "AIzaSyApR0cXadtgsQ8Ah8l96FIWGjKDJCT55mg",
   authDomain: "babussalam-madrasa.firebaseapp.com",
   projectId: "babussalam-madrasa",
   storageBucket: "babussalam-madrasa.firebasestorage.app",
@@ -66,28 +68,61 @@ const firebaseConfig = {
   appId: "1:39841618926:web:14e74853adb9172944ccff",
   measurementId: "G-FLWE4ERHME"
 };
+
 const ALLOWED_EMAIL = "ahmadjakwan25@gmail.com";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({prompt:"select_account"});
+
 const $ = id => document.getElementById(id);
-function show(id){["loading","login","denied","app"].forEach(x=>$(x).classList.toggle("hidden",x!==id));}
-$("loginBtn").addEventListener("click", async()=>{
-  $("loginError").textContent="";
-  try { await signInWithPopup(auth,provider); }
-  catch(e){ $("loginError").textContent="লগইন সম্পন্ন হয়নি: "+(e.message||"আবার চেষ্টা করুন"); }
-});
-async function logout(){try{await signOut(auth);}catch(e){console.error(e);}}
-$("logoutBtn").addEventListener("click",logout);
-$("deniedOut").addEventListener("click",logout);
-onAuthStateChanged(auth, async user=>{
-  if(!user){show("login");return;}
-  if((user.email||"").toLowerCase()!==ALLOWED_EMAIL.toLowerCase()){
-    show("denied"); await signOut(auth); return;
+function show(id) {
+  ["loading","login","denied","app"].forEach(
+    x => $(x).classList.toggle("hidden", x !== id)
+  );
+}
+
+$("loginBtn").addEventListener("click", async () => {
+  $("loginError").textContent = "";
+  try {
+    await signInWithRedirect(auth, provider);
+  } catch (e) {
+    $("loginError").textContent =
+      "লগইন শুরু হয়নি: " + (e.message || "আবার চেষ্টা করুন");
   }
-  $("userEmail").textContent=user.email;
+});
+
+async function logout() {
+  try {
+    await signOut(auth);
+  } catch (e) {
+    console.error(e);
+  }
+}
+$("logoutBtn").addEventListener("click", logout);
+$("deniedOut").addEventListener("click", logout);
+
+// Redirect থেকে ফিরে এলে কোনো ত্রুটি হলে তা লগইন স্ক্রিনে দেখাবে।
+getRedirectResult(auth).catch(e => {
+  $("loginError").textContent =
+    "Google লগইন সম্পন্ন হয়নি: " + (e.message || "আবার চেষ্টা করুন");
+});
+
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    show("login");
+    return;
+  }
+
+  if ((user.email || "").toLowerCase() !== ALLOWED_EMAIL.toLowerCase()) {
+    show("denied");
+    await signOut(auth);
+    return;
+  }
+
+  $("userEmail").textContent = user.email;
   show("app");
 });
 </script>
-</body></html>
+</body>
+</html>
