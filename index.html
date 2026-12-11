@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173b32">
+<title>যাকওয়ান আহমদ | ব্যক্তিগত</title>
+<style>
+:root{--green:#173b32;--gold:#d9c38b;--bg:#f4f6f4;--ink:#18231f;--muted:#66736c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
+header{background:var(--green);color:white;padding:28px 18px 24px;text-align:center}
+header .mark{width:54px;height:54px;border:1px solid #d9c38b;border-radius:50%;display:grid;place-items:center;margin:0 auto 12px;color:var(--gold);font-size:25px}
+h1{font-size:27px;margin:0 0 5px}header p{margin:0;color:#e8e3d5}
+main{max-width:760px;margin:24px auto;padding:0 16px}
+.panel{background:white;border-radius:16px;padding:22px;box-shadow:0 5px 22px #183b3210;margin-bottom:16px}
+.center{text-align:center}.muted{color:var(--muted)}button{border:0;border-radius:10px;padding:13px 18px;font-size:16px;font-weight:650;cursor:pointer}
+.primary{background:var(--green);color:white}.secondary{background:#e9efeb;color:var(--green)}
+input{width:100%;padding:12px;border:1px solid #ccd6d0;border-radius:9px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.tile{border:1px solid #e1e8e3;border-radius:13px;padding:17px}.tile h3{margin:0 0 6px}.tile p{margin:0;color:var(--muted);font-size:14px}
+.hidden{display:none!important}.notice{background:#fff8e8;border:1px solid #f0dfb7;padding:12px;border-radius:10px;color:#654d1e;font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><div class="mark">যা</div><h1>যাকওয়ান আহমদ</h1><p>ব্যক্তিগত হিসাব ও আমলনামা</p></header>
+<main>
+<section id="loading" class="panel center"><p>নিরাপদ লগইন প্রস্তুত হচ্ছে…</p></section>
+<section id="login" class="panel center hidden">
+<h2>ব্যক্তিগত প্রবেশ</h2>
+<p class="muted">অনুমোদিত Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন।</p>
+<button id="loginBtn" class="primary">Google দিয়ে লগইন</button>
+<p id="loginError" class="muted"></p>
+</section>
+<section id="denied" class="panel center hidden">
+<h2>প্রবেশ অনুমোদিত নয়</h2><p>এই ওয়েবসাইটে প্রবেশের জন্য নির্ধারিত Google অ্যাকাউন্ট ব্যবহার করুন।</p>
+<button id="deniedOut" class="secondary">লগআউট</button>
+</section>
+<section id="app" class="hidden">
+<div class="panel">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<div><h2 style="margin:0">আপনার ড্যাশবোর্ড</h2><p id="userEmail" class="muted" style="margin:5px 0 0"></p></div>
+<button id="logoutBtn" class="secondary">লগআউট</button>
+</div>
+</div>
+<div class="grid">
+<div class="tile"><h3>ইবাদত ও আমলনামা</h3><p>দৈনিক আমল নথিভুক্ত করার বিভাগ।</p></div>
+<div class="tile"><h3>ব্যক্তিগত আয়-ব্যয়</h3><p>ব্যক্তিগত হিসাব রাখার বিভাগ।</p></div>
+<div class="tile"><h3>মাদরাসার হিসাব</h3><p>প্রতিষ্ঠানের হিসাব রাখার বিভাগ।</p></div>
+<div class="tile"><h3>দৈনিক ডায়েরি</h3><p>দৈনিক কাজ ও নোটের বিভাগ।</p></div>
+</div>
+<div class="notice" style="margin-top:16px">এটি প্রথম সংস্করণ: লগইন ও ব্যক্তিগত ড্যাশবোর্ডের কাঠামো তৈরি। হিসাব/ডায়েরির তথ্য সংরক্ষণ চালু করার আগে Firestore নিরাপত্তা নিয়ম সেট করতে হবে।</div>
+</section>
+</main>
+<footer>ব্যক্তিগত ব্যবহার • যাকওয়ান আহমদ</footer>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyApR0cXadtgsQ8Ah8l96FIWGkJDKCT55mg",
+  authDomain: "babussalam-madrasa.firebaseapp.com",
+  projectId: "babussalam-madrasa",
+  storageBucket: "babussalam-madrasa.firebasestorage.app",
+  messagingSenderId: "39841618926",
+  appId: "1:39841618926:web:14e74853adb9172944ccff",
+  measurementId: "G-FLWE4ERHME"
+};
+const ALLOWED_EMAIL = "ahmadjakwan25@gmail.com";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({prompt:"select_account"});
+const $ = id => document.getElementById(id);
+function show(id){["loading","login","denied","app"].forEach(x=>$(x).classList.toggle("hidden",x!==id));}
+$("loginBtn").addEventListener("click", async()=>{
+  $("loginError").textContent="";
+  try { await signInWithPopup(auth,provider); }
+  catch(e){ $("loginError").textContent="লগইন সম্পন্ন হয়নি: "+(e.message||"আবার চেষ্টা করুন"); }
+});
+async function logout(){try{await signOut(auth);}catch(e){console.error(e);}}
+$("logoutBtn").addEventListener("click",logout);
+$("deniedOut").addEventListener("click",logout);
+onAuthStateChanged(auth, async user=>{
+  if(!user){show("login");return;}
+  if((user.email||"").toLowerCase()!==ALLOWED_EMAIL.toLowerCase()){
+    show("denied"); await signOut(auth); return;
+  }
+  $("userEmail").textContent=user.email;
+  show("app");
+});
+</script>
+</body></html>
